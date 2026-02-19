@@ -1,0 +1,27 @@
+# =============================================================================
+# postgresql.conf — Physical Replica (VM2, port {{ pg_port }})
+# Генерируется Ansible, не редактировать вручную
+# primary_conninfo прописывается pg_basebackup в postgresql.auto.conf — не трогать
+# =============================================================================
+
+data_directory          = '{{ pg_data_dir }}'
+hba_file                = '{{ pg_data_dir }}/pg_hba.conf'
+ident_file              = '{{ pg_data_dir }}/pg_ident.conf'
+
+listen_addresses        = '*'
+port                    = {{ pg_port }}
+
+# Реплика принимает запросы на чтение
+hot_standby             = on
+hot_standby_feedback    = on
+
+shared_preload_libraries = 'pg_stat_statements'
+pg_stat_statements.track = all
+track_io_timing          = on
+
+# Логирование
+logging_collector       = on
+log_directory           = 'log'
+log_filename            = 'postgresql-%Y-%m-%d_%H%M%S.log'
+log_min_duration_statement = 0
+log_line_prefix         = '%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h '

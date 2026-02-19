@@ -1,0 +1,49 @@
+# postgresql.conf — Master (VM1)
+
+# ── Основные пути ─────────────────────────────────────────────────────────────
+data_directory          = '{{ pg_data_dir }}'
+hba_file                = '{{ pg_conf_dir }}/pg_hba.conf'
+ident_file              = '{{ pg_conf_dir }}/pg_ident.conf'
+
+# ── Сеть ──────────────────────────────────────────────────────────────────────
+listen_addresses        = '*'
+port                    = {{ pg_port }}
+
+# ── WAL и репликация ──────────────────────────────────────────────────────────
+# logical — нужен для физической И логической репликации одновременно
+wal_level               = logical
+max_wal_senders         = 10
+wal_keep_size           = 64MB
+max_replication_slots   = 10
+hot_standby             = on
+
+# ── Расширения ────────────────────────────────────────────────────────────────
+shared_preload_libraries = 'pg_stat_statements'
+
+# ── pg_stat_statements ────────────────────────────────────────────────────────
+pg_stat_statements.track        = all
+pg_stat_statements.max          = 10000
+pg_stat_statements.track_utility = on
+
+# ── IO timing (нужен для blk_write_time в pg_stat_statements) ────────────────
+track_io_timing         = on
+track_counts            = on
+
+# ── Логирование ВСЕХ запросов ─────────────────────────────────────────────────
+logging_collector               = on
+log_directory                   = 'log'
+log_filename                    = 'postgresql-%Y-%m-%d_%H%M%S.log'
+log_rotation_age                = 1d
+log_rotation_size               = 100MB
+
+# Логировать все запросы (0 = логировать запросы любой длительности)
+log_min_duration_statement      = 0
+
+# Детальное логирование
+log_line_prefix                 = '%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h '
+log_statement                   = 'all'
+log_connections                 = on
+log_disconnections              = on
+log_duration                    = on
+log_checkpoints                 = on
+log_lock_waits                  = on

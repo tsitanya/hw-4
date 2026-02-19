@@ -1,0 +1,20 @@
+---
+pg_version: "16"
+pg_bin: "/usr/lib/postgresql/{{ pg_version }}/bin"
+
+pg_conf_dir: "/etc/postgresql/16/main"
+pg_data_dir: "/pg_data/16"                   
+pg_data_dir_logical: "/pg_data/16-one-base"
+
+pg_port: 5432
+pg_port_logical: 5433
+
+master_ip: "192.168.122.176"
+replica_ip: "192.168.122.179"
+
+replication_user: "replicator"
+replication_password: "Repl1cat0rPass"
+
+pgbench_user: "pgbench"
+pgbench_password: "PgBenchPass"
+pgbench_db: "bench"

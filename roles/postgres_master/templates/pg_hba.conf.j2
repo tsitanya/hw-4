@@ -1,0 +1,25 @@
+# pg_hba.conf — Master (VM1)
+
+# TYPE  DATABASE        USER                    ADDRESS                 METHOD
+
+# Локальный суперпользователь postgres — без пароля через сокет
+local   all             postgres                                        peer
+
+# Все остальные локальные подключения — через пароль
+local   all             all                                             md5
+
+# Localhost IPv4 / IPv6
+host    all             all                     127.0.0.1/32            md5
+host    all             all                     ::1/128                 md5
+
+# ── pgbench с localhost ───────────────────────────────────────────────────────
+host    {{ pgbench_db }}  {{ pgbench_user }}    127.0.0.1/32            md5
+
+# ── Физическая репликация с VM2 ───────────────────────────────────────────────
+host    replication     {{ replication_user }}  {{ replica_ip }}/32     md5
+
+# ── Доступ replicator к базе bench с VM2 (для логической репликации) ──────────
+host    {{ pgbench_db }}  {{ replication_user }} {{ replica_ip }}/32    md5
+
+# ── Доступ postgres с VM2 (для pg_basebackup) ────────────────────────────────
+host    all             postgres                {{ replica_ip }}/32     md5

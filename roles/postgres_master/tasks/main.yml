@@ -1,0 +1,85 @@
+---
+- name: install psycopg2
+  apt:
+    name: python3-psycopg2
+    state: present
+
+- name: deploy postgresql.conf
+  template:
+    src: postgresql.conf.j2
+    dest: "{{ pg_conf_dir }}/postgresql.conf"
+    owner: postgres
+    group: postgres
+    mode: "0600"
+
+- name: deploy pg_hba.conf
+  template:
+    src: pg_hba.conf.j2
+    dest: "{{ pg_conf_dir }}/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0600"
+
+- name: restart postgres
+  command: pg_ctlcluster {{ pg_version }} main restart
+
+- name: create bench db
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ pgbench_db }}"
+    login_unix_socket: /var/run/postgresql
+
+- name: create pgbench user
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ pgbench_user }}"
+    password: "{{ pgbench_password }}"
+    login_unix_socket: /var/run/postgresql
+
+- name: grant pgbench user access to bench db
+  become_user: postgres
+  community.postgresql.postgresql_privs:
+    db: "{{ pgbench_db }}"
+    role: "{{ pgbench_user }}"
+    type: database
+    privs: ALL
+    login_unix_socket: /var/run/postgresql
+
+- name: grant pgbench user access to public schema
+  become_user: postgres
+  community.postgresql.postgresql_privs:
+    db: "{{ pgbench_db }}"
+    role: "{{ pgbench_user }}"
+    type: schema
+    objs: public
+    privs: ALL
+    login_unix_socket: /var/run/postgresql
+
+- name: create replication user
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ replication_user }}"
+    password: "{{ replication_password }}"
+    role_attr_flags: "REPLICATION,LOGIN"
+    login_unix_socket: /var/run/postgresql
+
+- name: install pg_stat_statements
+  become_user: postgres
+  community.postgresql.postgresql_ext:
+    name: pg_stat_statements
+    db: "{{ pgbench_db }}"
+    login_unix_socket: /var/run/postgresql
+
+- name: install pg_buffercache
+  become_user: postgres
+  community.postgresql.postgresql_ext:
+    name: pg_buffercache
+    db: "{{ pgbench_db }}"
+    login_unix_socket: /var/run/postgresql
+
+- name: install pgstattuple
+  become_user: postgres
+  community.postgresql.postgresql_ext:
+    name: pgstattuple
+    db: "{{ pgbench_db }}"
+    login_unix_socket: /var/run/postgresql

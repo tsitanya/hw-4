@@ -1,0 +1,10 @@
+---
+- name: master
+  hosts: master
+  roles:
+    - postgres_master
+
+- name: replica
+  hosts: replica
+  roles:
+    - postgres_replica

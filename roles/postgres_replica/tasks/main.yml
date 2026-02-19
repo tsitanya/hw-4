@@ -1,0 +1,45 @@
+---
+- name: install psycopg2
+  apt:
+    name: python3-psycopg2
+    state: present
+
+- name: stop default cluster
+  command: pg_ctlcluster 16 main stop
+  ignore_errors: true
+
+- name: remove old data dir
+  file:
+    path: "{{ pg_data_dir }}"
+    state: absent
+
+- name: create data dir
+  file:
+    path: "{{ pg_data_dir }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0700"
+
+- name: run pg_basebackup
+  become_user: postgres
+  command: >
+    /usr/lib/postgresql/{{ pg_version }}/bin/pg_basebackup
+    -h {{ master_ip }} -U {{ replication_user }}
+    -D {{ pg_data_dir }} -P -Xs -R
+  environment:
+    PGPASSWORD: "{{ replication_password }}"
+
+- name: point config to pg_data/16
+  lineinfile:
+    path: /etc/postgresql/{{ pg_version }}/main/postgresql.conf
+    regexp: '^data_directory'
+    line: "data_directory = '{{ pg_data_dir }}'"
+
+- name: start postgres
+  command: pg_ctlcluster {{ pg_version }} main start
+
+- name: start logical instance
+  become_user: postgres
+  command: /usr/lib/postgresql/{{ pg_version }}/bin/pg_ctl start -D {{ pg_data_dir_logical }} -l /tmp/pg_logical.log
+  ignore_errors: true

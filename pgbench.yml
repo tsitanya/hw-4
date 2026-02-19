@@ -1,0 +1,61 @@
+---
+- name: pgbench
+  hosts: master
+  tasks:
+    - name: reset stats
+      become_user: postgres
+      command: >
+        /usr/lib/postgresql/{{ pg_version }}/bin/psql
+        -p {{ pg_port }} -d {{ pgbench_db }}
+        -c "SELECT pg_stat_statements_reset();"
+
+    - name: init pgbench schema
+      become_user: postgres
+      command: >
+        /usr/lib/postgresql/{{ pg_version }}/bin/pgbench
+        -h 127.0.0.1 -U {{ pgbench_user }} -d {{ pgbench_db }}
+        -p {{ pg_port }} -i -s 10
+      environment:
+        PGPASSWORD: "{{ pgbench_password }}"
+
+    - name: run pgbench
+      become_user: postgres
+      command: >
+        /usr/lib/postgresql/{{ pg_version }}/bin/pgbench
+        -h 127.0.0.1 -U {{ pgbench_user }} -d {{ pgbench_db }}
+        -p {{ pg_port }} -c 10 -j 2 -T 60 -P 10
+      environment:
+        PGPASSWORD: "{{ pgbench_password }}"
+      register: result
+
+    - debug:
+        var: result.stdout_lines
+
+    - name: top by execution time
+      become_user: postgres
+      command: >
+        /usr/lib/postgresql/{{ pg_version }}/bin/psql
+        -p {{ pg_port }} -d {{ pgbench_db }} -x -c "
+        SELECT round(mean_exec_time::numeric,2) AS mean_ms,
+               round(total_exec_time::numeric,2) AS total_ms,
+               calls, left(query,80) AS query
+        FROM pg_stat_statements ORDER BY mean_exec_time DESC LIMIT 10;"
+      register: top_exec
+
+    - debug:
+        var: top_exec.stdout_lines
+
+    - name: top by io write time
+      become_user: postgres
+      command: >
+        /usr/lib/postgresql/{{ pg_version }}/bin/psql
+        -p {{ pg_port }} -d {{ pgbench_db }} -x -c "
+        SELECT round(blk_write_time::numeric,2) AS write_ms,
+               round(total_exec_time::numeric,2) AS total_ms,
+               calls, left(query,80) AS query
+        FROM pg_stat_statements WHERE blk_write_time > 0
+        ORDER BY blk_write_time DESC LIMIT 10;"
+      register: top_io
+
+    - debug:
+        var: top_io.stdout_lines
